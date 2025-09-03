@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "805254190502",
+    "project_id": "mutebd-360",
+    "storage_bucket": "mutebd-360.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:805254190502:android:49d5abe97dab5959322b67",
+        "android_client_info": {
+          "package_name": "com.mutebd.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDBxJLkSNbgMRDOCYjKw6_KOgDxjnQeN7A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:805254190502:android:1a8c18750f985fbe322b67",
+        "android_client_info": {
+          "package_name": "com.swap.mutebd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDBxJLkSNbgMRDOCYjKw6_KOgDxjnQeN7A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
