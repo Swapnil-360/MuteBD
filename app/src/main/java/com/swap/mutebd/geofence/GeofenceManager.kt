@@ -8,6 +8,7 @@ import com.google.android.gms.location.GeofencingClient
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.swap.mutebd.data.SilentZone
+import android.util.Log
 
 class GeofenceManager(context: Context) {
     private val geofencingClient: GeofencingClient = LocationServices.getGeofencingClient(context)
@@ -23,22 +24,37 @@ class GeofenceManager(context: Context) {
         )
     }
 
+    @androidx.annotation.RequiresPermission(anyOf = [
+        android.Manifest.permission.ACCESS_FINE_LOCATION,
+        android.Manifest.permission.ACCESS_COARSE_LOCATION
+    ])
     fun addOrUpdate(zone: SilentZone) {
-        val geofence = Geofence.Builder()
-            .setRequestId(zone.id.ifBlank { zone.name })
-            .setCircularRegion(zone.latitude, zone.longitude, zone.radiusMeters)
-            .setExpirationDuration(Geofence.NEVER_EXPIRE)
-            .setTransitionTypes(
-                Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT
-            )
-            .build()
+        try {
+            val geofence = Geofence.Builder()
+                .setRequestId(zone.id.ifBlank { zone.name })
+                .setCircularRegion(zone.latitude, zone.longitude, zone.radiusMeters)
+                .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                .setTransitionTypes(
+                    Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT
+                )
+                .build()
 
-        val request = GeofencingRequest.Builder()
-            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
-            .addGeofence(geofence)
-            .build()
+            val request = GeofencingRequest.Builder()
+                .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                .addGeofence(geofence)
+                .build()
 
-        geofencingClient.addGeofences(request, geofencePendingIntent)
+            geofencingClient.addGeofences(request, geofencePendingIntent)
+                .addOnSuccessListener {
+                    // Geofence added successfully
+                }
+                .addOnFailureListener { exception ->
+                    // Handle error
+                    Log.e("GeofenceManager", "Error adding geofence: ${exception.message}")
+                }
+        } catch (e: SecurityException) {
+            Log.e("GeofenceManager", "SecurityException: ${e.message}")
+        }
     }
 
     fun remove(requestId: String) {

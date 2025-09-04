@@ -19,15 +19,31 @@ object Notifier {
         }
     }
 
+    @androidx.annotation.RequiresPermission(android.Manifest.permission.POST_NOTIFICATIONS)
     fun notify(context: Context, title: String, text: String) {
-        ensureChannel(context)
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        NotificationManagerCompat.from(context).notify((System.currentTimeMillis() % 100000).toInt(), notification)
+        try {
+            ensureChannel(context)
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            
+            val notificationManager = NotificationManagerCompat.from(context)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                if (context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == 
+                    android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    notificationManager.notify((System.currentTimeMillis() % 100000).toInt(), notification)
+                }
+            } else {
+                notificationManager.notify((System.currentTimeMillis() % 100000).toInt(), notification)
+            }
+        } catch (e: SecurityException) {
+            android.util.Log.e("Notifier", "Failed to show notification: ${e.message}")
+        } catch (e: Exception) {
+            android.util.Log.e("Notifier", "Error showing notification: ${e.message}")
+        }
     }
 }
 

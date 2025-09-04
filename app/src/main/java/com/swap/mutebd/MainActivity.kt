@@ -40,22 +40,26 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.LocationOn
+import com.swap.mutebd.ui.map.MapScreen
 import androidx.compose.ui.viewinterop.AndroidView
-import org.maplibre.android.MapLibre
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.CameraUpdateFactory
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.MapboxMap
-import org.maplibre.android.maps.OnMapReadyCallback
-import org.maplibre.android.maps.Style
+import com.google.android.gms.maps.model.LatLng
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import kotlinx.coroutines.launch
+import android.Manifest
+import android.content.pm.PackageManager
+import android.util.Log
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.swap.mutebd.data.SilentZone
 import com.swap.mutebd.data.ZoneRepository
 import com.swap.mutebd.geofence.GeofenceManager
@@ -88,13 +92,13 @@ fun MuteBDApp() {
 					NavigationBarItem(
 						selected = navController.currentDestination?.route == "zones",
 						onClick = { navController.navigate("zones") },
-						icon = { Icon(Icons.Default.List, contentDescription = "Zones") },
+						icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Zones") },
 						label = { Text("Zones") }
 					)
 					NavigationBarItem(
 						selected = navController.currentDestination?.route == "map",
 						onClick = { navController.navigate("map") },
-						icon = { Icon(Icons.Default.Map, contentDescription = "Map") },
+						icon = { Icon(Icons.Default.LocationOn, contentDescription = "Map") },
 						label = { Text("Map") }
 					)
 					NavigationBarItem(
@@ -111,40 +115,7 @@ fun MuteBDApp() {
 
 @Composable
 fun MapScreen() {
-	val repo = remember { ZoneRepository() }
-	val zonesState = remember { mutableStateOf<List<SilentZone>>(emptyList()) }
-	
-	LaunchedEffect(Unit) {
-		repo.observeZones().collect { zones ->
-			zonesState.value = zones
-		}
-	}
-	
-			AndroidView(
-			factory = { context ->
-				MapLibre.getInstance(context, BuildConfig.MAPLIBRE_ACCESS_TOKEN)
-				MapView(context).apply {
-					onCreate(null)
-					getMapAsync(object : OnMapReadyCallback {
-						override fun onMapReady(mapboxMap: MapboxMap) {
-							mapboxMap.setStyle(Style.MAPBOX_STREETS) {
-								// Center on Bangladesh
-								val dhaka = LatLng(23.8103, 90.4125)
-								mapboxMap.animateCamera(
-									CameraUpdateFactory.newLatLngZoom(dhaka, 10.0)
-								)
-							}
-						}
-					})
-				}
-			},
-		update = { mapView ->
-			// Update map when zones change
-			zonesState.value.forEach { zone ->
-				// TODO: Add zone markers/circles to map
-			}
-		}
-	)
+    com.swap.mutebd.ui.map.MapScreen()
 }
 
 @Composable
@@ -265,9 +236,9 @@ fun AuthScreen(onSignedIn: () -> Unit) {
 
 @Composable
 fun ZonesScreen() {
+    val context = LocalContext.current
     val repo = remember { ZoneRepository() }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val geo = remember { GeofenceManager(ctx) }
+    val geo = remember { GeofenceManager(context) }
     var name by remember { mutableStateOf("") }
     var lat by remember { mutableStateOf("") }
     var lng by remember { mutableStateOf("") }
@@ -280,7 +251,18 @@ fun ZonesScreen() {
         repo.observeZones().collect { zones ->
             zonesState.value = zones
             // re-register all zones locally for reliability
-            zones.forEach { z -> geo.addOrUpdate(z) }
+            if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                zones.forEach { z -> 
+                    try {
+                        geo.addOrUpdate(z)
+                    } catch (e: SecurityException) {
+                        Log.e("ZonesScreen", "SecurityException when updating geofence", e)
+                    }
+                }
+            } else {
+                Log.w("ZonesScreen", "Location permission not granted, cannot update geofences")
+            }
         }
     }
 
